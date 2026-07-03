@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="方眼上海">
+<meta name="theme-color" content="#faf6ec">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>方眼上海 — つくる手帖</title>
+<style>
+:root{
+  --cream:#faf6ec;
+  --grid:rgba(60,95,140,.10);
+  --ink:#3b3b38;
+  --indigo:#2c4a63;
+  --indigo-light:#5a7d99;
+  --vermillion:#d4573b;
+  --vermillion-soft:#f3ddd4;
+  --green:#3a7d44;
+  --tile-face:#fffdf7;
+  --tile-edge:#c9bfa8;
+  --tile-side:#e6dcc4;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+  background-color:var(--cream);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:24px 24px;
+  color:var(--ink);
+  display:flex;flex-direction:column;
+  user-select:none;-webkit-user-select:none;
+  touch-action:manipulation;
+}
+
+/* ---- ヘッダー ---- */
+header{
+  flex:0 0 auto;
+  display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;
+  padding:10px 14px 6px;
+}
+h1{
+  font-size:20px;font-weight:700;color:var(--indigo);
+  letter-spacing:.14em;
+}
+h1 .hanko{
+  display:inline-block;font-size:11px;font-weight:600;color:var(--vermillion);
+  border:1.5px solid var(--vermillion);border-radius:4px;
+  padding:1px 5px;margin-left:8px;letter-spacing:.2em;
+  transform:rotate(-3deg);vertical-align:2px;
+}
+#stats{
+  display:flex;gap:14px;font-size:13px;color:var(--indigo);
+  margin-left:auto;align-items:baseline;
+}
+#stats b{font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums;}
+#pairsLeft.zero b{color:var(--vermillion);}
+
+/* ---- ツールバー ---- */
+#toolbar{
+  flex:0 0 auto;
+  display:flex;gap:8px;padding:4px 14px 8px;flex-wrap:wrap;align-items:center;
+}
+button{
+  font-family:inherit;font-size:14px;font-weight:600;
+  color:var(--indigo);background:var(--tile-face);
+  border:1.5px solid var(--indigo);border-radius:8px;
+  padding:7px 14px;cursor:pointer;
+  box-shadow:2px 2px 0 rgba(44,74,99,.18);
+}
+button:active{transform:translate(1px,1px);box-shadow:1px 1px 0 rgba(44,74,99,.18);}
+button:disabled{opacity:.4;pointer-events:none;}
+button.accent{color:#fff;background:var(--vermillion);border-color:var(--vermillion);box-shadow:2px 2px 0 rgba(212,87,59,.25);}
+select{
+  font-family:inherit;font-size:14px;font-weight:600;color:var(--indigo);
+  background:var(--tile-face);border:1.5px solid var(--indigo);border-radius:8px;
+  padding:7px 10px;
+}
+
+/* ---- 盤面 ---- */
+#boardWrap{flex:1 1 auto;position:relative;overflow:hidden;}
+#board{position:absolute;left:0;top:0;transform-origin:0 0;}
+
+.tile{
+  position:absolute;
+  background:var(--tile-face);
+  border:1.5px solid var(--tile-edge);
+  border-left-width:5px;
+  border-bottom-width:6px;
+  border-left-color:var(--tile-side);
+  border-bottom-color:var(--tile-side);
+  border-radius:9px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  cursor:pointer;
+  box-shadow:2px 3px 4px rgba(60,60,50,.22);
+  line-height:1.02;
+  transition:opacity .18s;
+}
+.tile.blocked{filter:brightness(.94) saturate(.75);}
+.tile.selected{
+  border-color:var(--vermillion);
+  border-left-color:#b9452c;border-bottom-color:#b9452c;
+  background:var(--vermillion-soft);
+  box-shadow:0 0 0 2px var(--vermillion),2px 3px 6px rgba(180,60,30,.35);
+}
+.tile.hint{animation:hintPulse .55s ease-in-out 4;}
+@keyframes hintPulse{
+  0%,100%{box-shadow:2px 3px 4px rgba(60,60,50,.22);}
+  50%{box-shadow:0 0 0 3px var(--indigo-light),2px 3px 6px rgba(44,74,99,.4);}
+}
+.tile.removing{opacity:0;transform:scale(1.25) !important;transition:opacity .22s,transform .22s;pointer-events:none;}
+
+.tNum{font-weight:700;}
+.tEmoji{line-height:1;transform:translateY(1px);}
+.tSuit{font-weight:600;}
+.tOne{font-weight:700;}
+.c-indigo{color:var(--indigo);}
+.c-verm{color:var(--vermillion);}
+.c-green{color:var(--green);}
+.tMark{
+  font-size:.5em;font-weight:600;color:var(--vermillion);
+  border:1px solid var(--vermillion);border-radius:3px;
+  padding:0 3px;margin-top:2px;transform:rotate(-4deg);
+}
+.tile.haku .tOne{
+  color:transparent;border:2px solid var(--indigo-light);
+  border-radius:6px;width:1.1em;height:1.3em;
+}
+
+/* ---- オーバーレイ ---- */
+#overlay{
+  position:fixed;inset:0;display:none;
+  align-items:center;justify-content:center;
+  background:rgba(250,246,236,.82);z-index:99999;
+}
+#overlay.show{display:flex;}
+#dialog{
+  background:var(--tile-face);
+  border:2px solid var(--indigo);border-radius:14px;
+  box-shadow:4px 5px 0 rgba(44,74,99,.2);
+  padding:26px 30px;text-align:center;max-width:82vw;
+}
+#dialog .big{
+  font-size:30px;font-weight:700;color:var(--vermillion);
+  letter-spacing:.18em;margin-bottom:8px;
+}
+#dialog p{font-size:15px;color:var(--ink);margin-bottom:18px;line-height:1.7;}
+#dialog .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+
+#toast{
+  position:fixed;left:50%;bottom:22px;transform:translateX(-50%);
+  background:var(--indigo);color:#fff;font-size:14px;
+  padding:9px 18px;border-radius:20px;opacity:0;
+  transition:opacity .3s;pointer-events:none;z-index:9999;
+  white-space:nowrap;
+}
+#toast.show{opacity:.95;}
+
+@media (max-width:520px){
+  h1{font-size:17px;}
+  #stats{gap:10px;font-size:12px;}
+  #stats b{font-size:14px;}
+  button,select{font-size:13px;padding:6px 10px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>方眼上海<span class="hanko">つくる手帖</span></h1>
+  <div id="stats">
+    <span>残り <b id="remain">0</b> 枚</span>
+    <span id="pairsLeft">取れる組 <b id="pairs">0</b></span>
+    <span><b id="time">0:00</b></span>
+  </div>
+</header>
+
+<div id="toolbar">
+  <select id="layoutSel" aria-label="盤面の大きさ">
+    <option value="mini">ミニ（44枚・牌が特大）</option>
+    <option value="compact" selected>コンパクト（82枚・牌大きめ）</option>
+    <option value="turtle">亀・本格（144枚）</option>
+  </select>
+  <select id="faceSel" aria-label="牌の絵柄">
+    <option value="mahjong">麻雀牌</option>
+    <option value="emoji">絵あわせ</option>
+  </select>
+  <button id="btnNew" class="accent">新しく配る</button>
+  <button id="btnHint">ヒント</button>
+  <button id="btnUndo">待った</button>
+  <button id="btnShuffle">組み替え</button>
+</div>
+
+<div id="boardWrap"><div id="board"></div></div>
+
+<div id="overlay">
+  <div id="dialog">
+    <div class="big" id="dlgTitle"></div>
+    <p id="dlgMsg"></p>
+    <div class="btns" id="dlgBtns"></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* =========================================================
+   方眼上海 — つくる手帖版
+   ・完全クライアントサイド、外部通信なし
+   ・必ず解ける配置を逆順シミュレーションで生成
+   ========================================================= */
+
+/* ---------- 牌の種類 ---------- */
+// kind: 一致判定用のキー。花牌は "F", 季節牌は "S" で相互一致。
+const KANJI = ["一","二","三","四","五","六","七","八","九"];
+function buildKinds(){
+  const kinds = [];
+  for(let n=1;n<=9;n++) kinds.push({key:"m"+n, copies:4, face:{num:KANJI[n-1], numCls:"c-indigo", suit:"萬", suitCls:"c-verm"}});
+  for(let n=1;n<=9;n++) kinds.push({key:"p"+n, copies:4, face:{num:KANJI[n-1], numCls:"c-indigo", suit:"筒", suitCls:"c-indigo"}});
+  for(let n=1;n<=9;n++) kinds.push({key:"s"+n, copies:4, face:{num:KANJI[n-1], numCls:"c-indigo", suit:"索", suitCls:"c-green"}});
+  const honors = [
+    {key:"east", ch:"東", cls:"c-indigo"},{key:"south", ch:"南", cls:"c-indigo"},
+    {key:"west", ch:"西", cls:"c-indigo"},{key:"north", ch:"北", cls:"c-indigo"},
+    {key:"haku", ch:"白", cls:"c-indigo", haku:true},
+    {key:"hatsu", ch:"發", cls:"c-green"},{key:"chun", ch:"中", cls:"c-verm"}
+  ];
+  honors.forEach(h=>kinds.push({key:h.key, copies:4, face:{one:h.ch, oneCls:h.cls, haku:!!h.haku}}));
+  // 花牌・季節牌（各1枚、グループ内で一致）
+  [["梅"],["蘭"],["菊"],["竹"]].forEach((f,i)=>kinds.push({key:"F", copies:1, face:{one:f[0], oneCls:"c-verm", mark:"花"}, id:"f"+i}));
+  [["春"],["夏"],["秋"],["冬"]].forEach((s,i)=>kinds.push({key:"S", copies:1, face:{one:s[0], oneCls:"c-indigo", mark:"季"}, id:"s"+i}));
+  return kinds;
+}
+const KINDS = buildKinds();
+
+// 72組のペアプール（key・face のペア）を作る
+function buildPairPool(){
+  const pool = [];
+  const flowers = [], seasons = [];
+  KINDS.forEach(k=>{
+    if(k.key==="F") flowers.push(k);
+    else if(k.key==="S") seasons.push(k);
+    else for(let c=0;c<k.copies/2;c++) pool.push([k,k]);
+  });
+  pool.push([flowers[0],flowers[1]],[flowers[2],flowers[3]]);
+  pool.push([seasons[0],seasons[1]],[seasons[2],seasons[3]]);
+  return pool; // 72 pairs = 144 tiles
+}
+
+/* ---------- レイアウト定義 ----------
+   座標は半牌単位。牌は幅2×高さ2を占有。 */
+function turtleLayout(){
+  const pos = [];
+  const row = (y,x0,x1)=>{for(let x=x0;x<=x1;x+=2)pos.push([x,y,0]);};
+  row(0,2,24); row(2,6,20); row(4,4,22); row(6,2,24);
+  row(8,2,24); row(10,4,22); row(12,6,20); row(14,2,24);
+  pos.push([0,7,0],[26,7,0],[28,7,0]);
+  for(let y=2;y<=12;y+=2)for(let x=8;x<=18;x+=2)pos.push([x,y,1]);
+  for(let y=4;y<=10;y+=2)for(let x=10;x<=16;x+=2)pos.push([x,y,2]);
+  for(let y=6;y<=8;y+=2)for(let x=12;x<=14;x+=2)pos.push([x,y,3]);
+  pos.push([13,7,4]);
+  return pos; // 144
+}
+function compactLayout(){
+  const pos = [];
+  for(let y=0;y<=10;y+=2)for(let x=0;x<=14;x+=2)pos.push([x,y,0]); // 48
+  for(let y=2;y<=8;y+=2)for(let x=2;x<=12;x+=2)pos.push([x,y,1]); // 24
+  for(let y=4;y<=6;y+=2)for(let x=4;x<=10;x+=2)pos.push([x,y,2]); // 8
+  pos.push([6,5,3],[8,5,3]);                                      // 2
+  return pos; // 82
+}
+function miniLayout(){
+  const pos = [];
+  for(let y=0;y<=8;y+=2)for(let x=0;x<=10;x+=2)pos.push([x,y,0]); // 30
+  for(let y=2;y<=6;y+=2)for(let x=2;x<=8;x+=2)pos.push([x,y,1]);  // 12
+  pos.push([4,4,2],[6,4,2]);                                      // 2
+  return pos; // 44
+}
+const LAYOUTS = {turtle:turtleLayout(), compact:compactLayout(), mini:miniLayout()};
+
+/* ---------- ゲーム状態 ---------- */
+let tiles = [];        // {x,y,z,kind,face,el,removed}
+let selected = null;
+let undoStack = [];
+let startTime = null, timerId = null, finished = false;
+
+const board = document.getElementById("board");
+const boardWrap = document.getElementById("boardWrap");
+
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+/* ---------- 自由判定 ---------- */
+function occupies(t,x,y,z){
+  return !t.removed && t.z===z && Math.abs(t.x-x)<2 && Math.abs(t.y-y)<2;
+}
+function isFreeIn(list, t){
+  for(const o of list){
+    if(o===t || o.removed) continue;
+    if(o.z===t.z+1 && Math.abs(o.x-t.x)<2 && Math.abs(o.y-t.y)<2) return false;
+  }
+  let left=false, right=false;
+  for(const o of list){
+    if(o===t || o.removed) continue;
+    if(o.z===t.z && Math.abs(o.y-t.y)<2){
+      if(o.x===t.x-2) left=true;
+      if(o.x===t.x+2) right=true;
+    }
+  }
+  return !(left && right);
+}
+
+/* ---------- 必勝配置の生成 ----------
+   位置集合に対して「取り崩し」を逆順にシミュレートし、
+   取った順にペアを割り当てる → その順で必ず解ける。 */
+function dealSolvable(positions, pairPool){
+  const sim = positions.map(p=>({x:p[0],y:p[1],z:p[2],removed:false}));
+  const order = []; // 取り崩し順のペア [posA,posB]
+  let alive = sim.length;
+  while(alive>0){
+    const free = sim.filter(t=>!t.removed && isFreeIn(sim,t));
+    if(free.length<2) return null; // 稀な行き詰まり → やり直し
+    shuffle(free);
+    const a=free[0], b=free[1];
+    a.removed=true; b.removed=true; alive-=2;
+    order.push([a,b]);
+  }
+  const pairs = shuffle(pairPool.slice()).slice(0, order.length);
+  const result = [];
+  order.forEach((pr,i)=>{
+    const [ka,kb] = pairs[i];
+    result.push({x:pr[0].x,y:pr[0].y,z:pr[0].z,kind:ka.key,face:ka.face,removed:false});
+    result.push({x:pr[1].x,y:pr[1].y,z:pr[1].z,kind:kb.key,face:kb.face,removed:false});
+  });
+  return result;
+}
+
+/* ---------- 描画 ---------- */
+let UW=30, UH=38, DEPTH=7; // 半牌単位のピクセル寸法・層オフセット
+let faceMode = "mahjong";  // "mahjong" | "emoji"
+// 絵あわせモード: 種類ごとにひと目で分かる絵をあてる（花・季はグループで同じ絵）
+const EMOJI = {
+  m1:"🍎", m2:"🍊", m3:"🍋", m4:"🍇", m5:"🍉", m6:"🍓", m7:"🍑", m8:"🍒", m9:"🍌",
+  p1:"🐶", p2:"🐱", p3:"🐰", p4:"🐼", p5:"🦊", p6:"🐸", p7:"🐧", p8:"🐢", p9:"🐝",
+  s1:"🌸", s2:"🌻", s3:"🌷", s4:"🍀", s5:"🌙", s6:"⭐", s7:"🌞", s8:"🌈", s9:"⛄",
+  east:"🚗", south:"🚂", west:"⛵", north:"✈️",
+  haku:"🎈", hatsu:"🎂", chun:"☕",
+  F:"💮", S:"🍁"
+};
+function faceHTML(t, big){
+  if(faceMode==="emoji"){
+    return `<span class="tEmoji" style="font-size:${Math.round(big*1.15)}px">${EMOJI[t.kind]||"❓"}</span>`;
+  }
+  const face = t.face;
+  if(face.one!==undefined){
+    return `<span class="tOne ${face.oneCls}" style="font-size:${big}px">${face.one}</span>`+
+      (face.mark?`<span class="tMark">${face.mark}</span>`:"");
+  }
+  const n = Math.round(big*0.72), s = Math.round(big*0.58);
+  return `<span class="tNum ${face.numCls}" style="font-size:${n}px">${face.num}</span>`+
+         `<span class="tSuit ${face.suitCls}" style="font-size:${s}px">${face.suit}</span>`;
+}
+function render(){
+  board.innerHTML = "";
+  // 盤面の実寸を計算してフィット
+  let maxX=0, maxY=0, maxZ=0;
+  tiles.forEach(t=>{maxX=Math.max(maxX,t.x+2);maxY=Math.max(maxY,t.y+2);maxZ=Math.max(maxZ,t.z);});
+  const wrapW = boardWrap.clientWidth - 16;
+  const wrapH = boardWrap.clientHeight - 16;
+  const aspect = 1.26; // 牌の縦横比（高さ/幅）
+  let uw = Math.floor(Math.min(wrapW/(maxX + 1), wrapH/((maxY+1)*aspect)));
+  uw = Math.max(14, Math.min(uw, 64));
+  UW = uw; UH = Math.round(uw*aspect); DEPTH = Math.max(4, Math.round(uw*0.22));
+  const boardW = maxX*UW + (maxZ+1)*DEPTH + 8;
+  const boardH = maxY*UH + (maxZ+1)*DEPTH + 8;
+  board.style.width = boardW+"px";
+  board.style.height = boardH+"px";
+  board.style.left = Math.max(8,(boardWrap.clientWidth-boardW)/2)+"px";
+  board.style.top  = Math.max(8,(boardWrap.clientHeight-boardH)/2)+"px";
+
+  const big = Math.round(UW*1.02);
+  tiles.forEach(t=>{
+    if(t.removed) return;
+    const el = document.createElement("div");
+    el.className = "tile"+(faceMode==="mahjong" && t.face.haku?" haku":"");
+    el.style.width  = (UW*2-2)+"px";
+    el.style.height = (UH*2-2)+"px";
+    el.style.left = (t.x*UW + (maxZ - t.z)*0 + t.z*DEPTH)+"px";
+    el.style.top  = (t.y*UH + (maxZ+1)*DEPTH - t.z*DEPTH)+"px";
+    el.style.zIndex = t.z*10000 + t.y*60 + t.x;
+    el.innerHTML = faceHTML(t, big);
+    el.addEventListener("pointerdown", ev=>{ev.preventDefault(); tapTile(t);});
+    t.el = el;
+    board.appendChild(el);
+  });
+  refreshFreeMarks();
+  updateStats();
+}
+function refreshFreeMarks(){
+  tiles.forEach(t=>{
+    if(t.removed || !t.el) return;
+    t.el.classList.toggle("blocked", !isFreeIn(tiles,t));
+  });
+}
+
+/* ---------- 操作 ---------- */
+function matches(a,b){ return a.kind===b.kind; }
+function tapTile(t){
+  if(finished || t.removed) return;
+  if(!isFreeIn(tiles,t)){ toast("その牌はまだ取れません"); return; }
+  if(selected===t){ selected.el.classList.remove("selected"); selected=null; return; }
+  if(selected && matches(selected,t)){
+    removePair(selected,t);
+    selected = null;
+    return;
+  }
+  if(selected) selected.el.classList.remove("selected");
+  selected = t;
+  t.el.classList.add("selected");
+}
+function removePair(a,b){
+  a.el.classList.remove("selected");
+  a.el.classList.add("removing");
+  b.el.classList.add("removing");
+  a.removed = true; b.removed = true;
+  undoStack.push([a,b]);
+  setTimeout(()=>{
+    if(a.el) a.el.remove();
+    if(b.el) b.el.remove();
+  }, 230);
+  refreshFreeMarks();
+  updateStats();
+  checkState();
+}
+function undo(){
+  if(finished || undoStack.length===0) return;
+  const [a,b] = undoStack.pop();
+  a.removed=false; b.removed=false;
+  if(selected){selected.el.classList.remove("selected");selected=null;}
+  render();
+}
+function availablePairs(){
+  const free = tiles.filter(t=>!t.removed && isFreeIn(tiles,t));
+  const found = [];
+  for(let i=0;i<free.length;i++)
+    for(let j=i+1;j<free.length;j++)
+      if(matches(free[i],free[j])) found.push([free[i],free[j]]);
+  return found;
+}
+function hint(){
+  if(finished) return;
+  const av = availablePairs();
+  if(av.length===0){ toast("取れる組がありません"); return; }
+  const pr = av[Math.floor(Math.random()*av.length)];
+  pr.forEach(t=>{
+    t.el.classList.remove("hint");
+    void t.el.offsetWidth;
+    t.el.classList.add("hint");
+  });
+}
+/* 残り牌を必勝順に組み替え */
+function reshuffleRemaining(){
+  const remain = tiles.filter(t=>!t.removed);
+  if(remain.length===0) return;
+  // 残り牌をペアにまとめる（花・季はグループでペア化）
+  const byKind = {};
+  remain.forEach(t=>{(byKind[t.kind] ||= []).push(t);});
+  const pairPool = [];
+  Object.values(byKind).forEach(list=>{
+    for(let i=0;i+1<list.length;i+=2)
+      pairPool.push([{key:list[i].kind,face:list[i].face},{key:list[i+1].kind,face:list[i+1].face}]);
+  });
+  const positions = remain.map(t=>[t.x,t.y,t.z]);
+  let dealt = null;
+  for(let tryN=0;tryN<40 && !dealt;tryN++) dealt = dealSolvable(positions, pairPool);
+  if(!dealt){ toast("組み替えに失敗しました"); return; }
+  const removedTiles = tiles.filter(t=>t.removed);
+  tiles = removedTiles.concat(dealt.map(d=>({...d})));
+  selected = null;
+  undoStack = []; // 位置と牌の対応が変わるため待ったは一旦リセット
+  render();
+  toast("残りの牌を組み替えました");
+}
+
+/* ---------- 進行 ---------- */
+function updateStats(){
+  const remain = tiles.filter(t=>!t.removed).length;
+  document.getElementById("remain").textContent = remain;
+  const p = availablePairs().length;
+  const pl = document.getElementById("pairsLeft");
+  document.getElementById("pairs").textContent = p;
+  pl.classList.toggle("zero", p===0 && remain>0);
+  document.getElementById("btnUndo").disabled = undoStack.length===0;
+}
+function checkState(){
+  const remain = tiles.filter(t=>!t.removed).length;
+  if(remain===0){
+    finished = true;
+    stopTimer();
+    showDialog("完成！",
+      `おつかれさまでした。<br>タイム <b>${document.getElementById("time").textContent}</b>`,
+      [["もう一度あそぶ", ()=>{hideDialog(); newGame();}, true]]);
+    return;
+  }
+  if(availablePairs().length===0){
+    showDialog("手詰まり",
+      "取れる組がなくなりました。<br>残りの牌を組み替えますか？",
+      [["組み替える", ()=>{hideDialog(); reshuffleRemaining();}, true],
+       ["待ったで戻る", ()=>{hideDialog(); undo();}, false],
+       ["新しく配る", ()=>{hideDialog(); newGame();}, false]]);
+  }
+}
+function startTimer(){
+  startTime = Date.now();
+  stopTimer();
+  timerId = setInterval(()=>{
+    const s = Math.floor((Date.now()-startTime)/1000);
+    document.getElementById("time").textContent =
+      Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+  }, 1000);
+  document.getElementById("time").textContent = "0:00";
+}
+function stopTimer(){ if(timerId){clearInterval(timerId); timerId=null;} }
+
+function newGame(){
+  const layoutKey = document.getElementById("layoutSel").value;
+  const positions = LAYOUTS[layoutKey];
+  const pool = buildPairPool();
+  let dealt = null;
+  for(let tryN=0;tryN<60 && !dealt;tryN++) dealt = dealSolvable(positions, pool);
+  if(!dealt){ toast("配置の生成に失敗しました。もう一度お試しください"); return; }
+  tiles = dealt;
+  selected = null; undoStack = []; finished = false;
+  render();
+  startTimer();
+}
+
+/* ---------- ダイアログ・トースト ---------- */
+function showDialog(title, msgHTML, buttons){
+  document.getElementById("dlgTitle").textContent = title;
+  document.getElementById("dlgMsg").innerHTML = msgHTML;
+  const btns = document.getElementById("dlgBtns");
+  btns.innerHTML = "";
+  buttons.forEach(([label, fn, accent])=>{
+    const b = document.createElement("button");
+    b.textContent = label;
+    if(accent) b.classList.add("accent");
+    b.addEventListener("click", fn);
+    btns.appendChild(b);
+  });
+  document.getElementById("overlay").classList.add("show");
+}
+function hideDialog(){ document.getElementById("overlay").classList.remove("show"); }
+let toastId = null;
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastId);
+  toastId = setTimeout(()=>t.classList.remove("show"), 1800);
+}
+
+/* ---------- イベント ---------- */
+document.getElementById("btnNew").addEventListener("click", newGame);
+document.getElementById("btnHint").addEventListener("click", hint);
+document.getElementById("btnUndo").addEventListener("click", undo);
+document.getElementById("btnShuffle").addEventListener("click", reshuffleRemaining);
+document.getElementById("layoutSel").addEventListener("change", newGame);
+document.getElementById("faceSel").addEventListener("change", e=>{
+  faceMode = e.target.value;
+  selected = null;
+  render(); // 進行中のゲームはそのまま、表示だけ切り替え
+});
+let resizeId = null;
+window.addEventListener("resize", ()=>{
+  clearTimeout(resizeId);
+  resizeId = setTimeout(render, 200);
+});
+
+newGame();
+
+/* ---------- PWA: Service Worker 登録 ---------- */
+if("serviceWorker" in navigator && (location.protocol==="https:" || location.hostname==="localhost")){
+  window.addEventListener("load", ()=>{
+    navigator.serviceWorker.register("sw.js").catch(()=>{ /* 登録失敗時も通常動作 */ });
+  });
+}
+</script>
+</body>
+</html>
