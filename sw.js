@@ -1,5 +1,5 @@
 /* 方眼上海 Service Worker — オフライン対応（cache-first） */
-const CACHE = "shanghai-v1";
+const CACHE = "shanghai-v2";
 const ASSETS = [
   "./",
   "./index.html",
