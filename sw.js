@@ -4,7 +4,7 @@
 /* 方眼上海 Service Worker — オフライン対応（cache-first） */
 const TT_NS = 'tt:shanghai:';
 const TT_OLD = 'shanghai-v2';   /* 旧名。次の更新のときに消して構いません */
-const CACHE = TT_NS + 'v2';
+const CACHE = TT_NS + 'v3';
 const ASSETS = [
   "./",
   "./index.html",
